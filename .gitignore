@@ -1,13 +1,6 @@
 # --- Python ---
 __pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-*.so
-*.egg
-*.egg-info/
 dist/
-build/
 
 # --- Virtual environments ---
 .venv/
@@ -22,7 +15,6 @@ poetry.lock
 
 # --- IDE / Editor ---
 .idea/
-.vscode/
 *.swp
 
 # --- Databases ---
@@ -33,9 +25,6 @@ poetry.lock
 *.log
 .cache/
 __pypackages__/
-.mypy_cache/
-.pytest_cache/
-.coverage
 
 # --- Frontend ---
 node_modules/
