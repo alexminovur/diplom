@@ -1,0 +1,48 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+
+# --- Virtual environments ---
+.venv/
+venv/
+env/
+.env/
+*.env
+# Poetry virtualenvs (если не в проекте)
+# /Users/.../Library/Caches/pypoetry/virtualenvs не коммитим
+*.virtualenv
+poetry.lock
+
+# --- IDE / Editor ---
+.idea/
+.vscode/
+*.swp
+
+# --- Databases ---
+*.db
+*.sqlite3
+
+# --- Logs / Cache ---
+*.log
+.cache/
+__pypackages__/
+.mypy_cache/
+.pytest_cache/
+.coverage
+
+# --- Frontend ---
+node_modules/
+frontend/dist/
+frontend/.cache/
+package-lock.json
+
+# --- OS ---
+.DS_Store
+Thumbs.db
