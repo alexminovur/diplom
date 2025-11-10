@@ -12,7 +12,7 @@ ENV PATH="/root/.local/bin:$PATH"
 WORKDIR /app
 
 # 5. Копируем файлы Poetry
-COPY pyproject.toml poetry.lock /app/
+COPY pyproject.toml /app/
 
 # 6. Устанавливаем зависимости через Poetry без установки проекта
 RUN poetry config virtualenvs.create false && poetry install --no-root
@@ -25,4 +25,4 @@ COPY frontend /app/frontend
 EXPOSE 8000
 
 # 9. Команда запуска
-CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--app-dir", "/app/src"]
