@@ -37,6 +37,5 @@ async def serve_frontend():
     index_path = frontend_dir / "index.html"
     return index_path.read_text(encoding="utf-8")
 
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app)
+# if __name__ == "__main__":
+    # в терминале:    uvicorn backend.src.main:app --reload

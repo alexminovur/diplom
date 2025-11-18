@@ -1,27 +1,22 @@
 from __future__ import annotations
 
-import uuid
+from sqlalchemy import String, Boolean, DateTime
+from sqlalchemy.orm import Mapped, mapped_column
+
 from datetime import datetime, timezone
 from typing import Literal
 
-from sqlalchemy import String, Boolean, DateTime
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
-
-from backend.src.database import Base
-
+from backend.src.database import Model
 
 UserRole = Literal["client", "master", "manager", "admin"]
 
-
-class UserModel(Base):
+class UserModel(Model):
     __tablename__ = "users"
     __table_args__ = {'extend_existing': True}
 
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
+    id: Mapped[int] = mapped_column(
         primary_key=True,
-        default=uuid.uuid4,
+        autoincrement=True
     )
 
     email: Mapped[str] = mapped_column(
@@ -45,7 +40,7 @@ class UserModel(Base):
         nullable=True,
     )
 
-    role: Mapped[UserRole] = mapped_column(
+    role: Mapped[str] = mapped_column(
         String(20),
         nullable=False,
         default="client",

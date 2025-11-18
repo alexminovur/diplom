@@ -1,9 +1,9 @@
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from backend.src.database import Base
+from backend.src.database import Model
 
 
-class OrderModel(Base):
+class OrderModel(Model):
     __tablename__ = "orders"
     __table_args__ = {'extend_existing': True}
 

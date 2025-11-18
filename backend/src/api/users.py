@@ -1,11 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
+from sqlalchemy.sql.annotation import Annotated
 
 from backend.src.models.users import UserModel
-from backend.src.schemas.users import UserCreateSchema, UserGetSchema, UserUpdateShema, UserDeleteSchema
+from backend.src.schemas.users import SUserCreate, SUserRead, SUserUpdate, SUserDelete
 
 from backend.src.api.dependencies import SessionDep
-from backend.src.database import engine, Base
+from backend.src.database import engine, Model
 
 
 router = APIRouter(
@@ -16,18 +17,21 @@ router = APIRouter(
 @router.post("/setup")
 async def setup_database():
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
-        await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(Model.metadata.drop_all)
+        await conn.run_sync(Model.metadata.create_all)
 
 
 
 @router.post("/",
-             response_model=UserGetSchema,
+             response_model=SUserRead,
              summary="Создать пользователя")
-async def create_user(user: UserCreateSchema, session: SessionDep):
+async def create_user(user: SUserCreate, session: SessionDep):
     new_user = UserModel(
         name=user.name,
         email=user.email,
+        phone=user.phone,
+        role=user.role,
+        password_hash=user.password_hash,
     )
     session.add(new_user)
     await session.commit()
@@ -36,7 +40,7 @@ async def create_user(user: UserCreateSchema, session: SessionDep):
 
 
 @router.get("/",
-            response_model=list[UserGetSchema],
+            response_model=list[SUserRead],
              summary="Список всех пользователей")
 async def get_users(session: SessionDep):
     query = select(UserModel)
@@ -46,7 +50,7 @@ async def get_users(session: SessionDep):
 
 
 @router.get("/{user_id}",
-            response_model=UserGetSchema,
+            response_model=SUserRead,
              summary="Получить конкретного пользователя")
 async def get_user(user_id: int, session: SessionDep):
     query = select(UserModel).where(UserModel.id == user_id)
@@ -58,9 +62,9 @@ async def get_user(user_id: int, session: SessionDep):
 
 
 @router.put("/{user_id}",
-            response_model=UserGetSchema,
+            response_model=SUserRead,
              summary="Обновить пользователя")
-async def update_user(user_id: int, user_update: UserUpdateShema, session: SessionDep):
+async def update_user(user_id: int, user_update: SUserUpdate, session: SessionDep):
     query = select(UserModel).where(UserModel.id == user_id)
     result = await session.execute(query)
     user = result.scalars().first()
@@ -74,7 +78,7 @@ async def update_user(user_id: int, user_update: UserUpdateShema, session: Sessi
 
 
 @router.delete("/{user_id}",
-               response_model=UserDeleteSchema,
+               response_model=SUserDelete,
                summary="Удалить пользователя")
 async def delete_user(user_id: int, session: SessionDep):
     query = select(UserModel).where(UserModel.id == user_id)
