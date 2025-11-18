@@ -22,17 +22,21 @@ app = FastAPI(
     title="Diplom",
     lifespan=lifespan
 )
-
+ 
 app.include_router(users.router)
 
 # Указываем путь к фронтенду
 frontend_dir = Path(__file__).resolve().parent.parent.parent / "frontend"
 
-# Подключаем статику (CSS, JS и т.д.)
-app.mount("/", StaticFiles(directory=frontend_dir, html=True), name="frontend")
+# Подключаем статику (CSS, JS и т. д.)
+app.mount("/static", StaticFiles(directory="frontend"), name="static")
 
 # Главная страница
 @app.get("/", response_class=HTMLResponse)
 async def serve_frontend():
     index_path = frontend_dir / "index.html"
     return index_path.read_text(encoding="utf-8")
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app)

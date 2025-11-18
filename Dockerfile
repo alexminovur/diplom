@@ -25,4 +25,4 @@ COPY frontend /app/frontend
 EXPOSE 8000
 
 # 9. Команда запуска
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000", "--reload", "--app-dir", "/app/src"]
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8001", "--reload", "--app-dir", "/app/src"]

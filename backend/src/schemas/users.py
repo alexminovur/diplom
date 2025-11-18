@@ -1,14 +1,24 @@
 from pydantic import BaseModel, EmailStr
+from typing import Optional
 
-class UserBase(BaseModel):
+class UserSchema(BaseModel):
     name: str
     email: EmailStr
 
-class UserCreate(UserBase):
+class UserCreateSchema(UserSchema):
     pass
 
-class UserRead(UserBase):
+class UserGetSchema(UserSchema):
     id: int
-
     class Config:
         from_attributes = True
+
+class UserDeleteSchema(UserSchema):
+    id: int
+    is_active: bool
+    class Config:
+        from_attributes = True
+
+class UserUpdateShema(BaseModel):
+    name: Optional[str] = None
+    email: Optional[EmailStr] = None
