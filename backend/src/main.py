@@ -7,6 +7,7 @@ from backend.src.database import init_db
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
 from pathlib import Path
+import backend.src.models
 
 
 

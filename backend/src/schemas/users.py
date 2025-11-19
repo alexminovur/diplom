@@ -9,6 +9,7 @@ UserRole = Literal["client", "master", "manager", "admin"]
 
 class SUser(BaseModel):
     name: str
+    surname: str
     email: EmailStr
     phone: Optional[str] = None
     role: UserRole = "client"
@@ -18,9 +19,6 @@ class SUserCreate(SUser):
 
 class SUserRead(SUser):
     id: int
-    name: str
-    email: str
-    phone: Optional[str]
     role: UserRole
     is_active: bool
     created_at: datetime

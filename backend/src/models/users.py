@@ -4,7 +4,7 @@ from sqlalchemy import String, Boolean, DateTime
 from sqlalchemy.orm import Mapped, mapped_column
 
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Literal, Optional
 
 from backend.src.database import Model
 
@@ -22,6 +22,7 @@ class UserModel(Model):
     email: Mapped[str] = mapped_column(
         String(255),
         unique=True,
+        index=True,
         nullable=False,
     )
 
@@ -31,12 +32,18 @@ class UserModel(Model):
     )
 
     name: Mapped[str] = mapped_column(
-        String(255),
+        String(100),
         nullable=False,
     )
 
-    phone: Mapped[str | None] = mapped_column(
+    surname: Mapped[str] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+
+    phone: Mapped[Optional[str]] = mapped_column(
         String(32),
+        index=True,
         nullable=True,
     )
 

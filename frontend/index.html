@@ -5,7 +5,27 @@
     <title>Пользователи</title>
     <link rel="stylesheet" href="/static/style.css">
 </head>
+
+
+
 <body>
+<!--    <div id="debug-panel" style="-->
+<!--    position: fixed;-->
+<!--    bottom: 0;-->
+<!--    left: 0;-->
+<!--    width: 100%;-->
+<!--    max-height: 180px;-->
+<!--    overflow-y: auto;-->
+<!--    background: rgba(0, 0, 0, 0.8);-->
+<!--    color: #0f0;-->
+<!--    font-size: 12px;-->
+<!--    padding: 6px 10px;-->
+<!--    border-top: 2px solid #0f0;-->
+<!--    z-index: 9999;-->
+<!--    pointer-events: none;-->
+<!--    box-sizing: border-box;-->
+<!--"></div>-->
+
     <h1>Список пользователей</h1>
 
     <div id="users"></div>
@@ -13,7 +33,13 @@
     <h2>Добавить пользователя</h2>
     <input type="text" id="name" placeholder="Имя">
     <input type="email" id="email" placeholder="Email">
+    <input type="text" id="phone" placeholder="Телефон">
+    <input type="password" id="password" placeholder="Пароль">
     <button onclick="addUser()">Добавить</button>
+
+    <h2>Удалить пользователя</h2>
+    <input type="text" id="id" placeholder="Айди">
+    <button onclick="delUser()">Удалить</button>
 
     <script src="/static/script.js"></script>
 </body>

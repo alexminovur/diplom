@@ -1,3 +1,5 @@
+from urllib import request
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.sql.annotation import Annotated
@@ -7,6 +9,7 @@ from backend.src.schemas.users import SUserCreate, SUserRead, SUserUpdate, SUser
 
 from backend.src.api.dependencies import SessionDep
 from backend.src.database import engine, Model
+from backend.src.database import init_db, delete_db
 
 
 router = APIRouter(
@@ -16,9 +19,9 @@ router = APIRouter(
 
 @router.post("/setup")
 async def setup_database():
-    async with engine.begin() as conn:
-        await conn.run_sync(Model.metadata.drop_all)
-        await conn.run_sync(Model.metadata.create_all)
+    await init_db()
+    await delete_db()
+    return {"detail": "База данных удалена и пересоздана."}
 
 
 
