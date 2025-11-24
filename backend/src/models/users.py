@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from sqlalchemy import String, Boolean, DateTime
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from datetime import datetime, timezone
 from typing import Literal, Optional
@@ -23,12 +23,12 @@ class UserModel(Model):
         String(255),
         unique=True,
         index=True,
-        nullable=False,
+        nullable=True,
     )
 
     password_hash: Mapped[str] = mapped_column(
         String(255),
-        nullable=False,
+        nullable=True,
     )
 
     name: Mapped[str] = mapped_column(
@@ -36,7 +36,7 @@ class UserModel(Model):
         nullable=False,
     )
 
-    surname: Mapped[str] = mapped_column(
+    surname: Mapped[Optional[str]] = mapped_column(
         String(100),
         nullable=True,
     )
@@ -71,3 +71,5 @@ class UserModel(Model):
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
     )
+
+    devices = relationship("DevicesModel", back_populates="owner")

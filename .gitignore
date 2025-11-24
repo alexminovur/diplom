@@ -28,8 +28,8 @@ __pypackages__/
 
 # --- Frontend ---
 node_modules/
-frontend/dist/
-frontend/.cache/
+frontend_simple/dist/
+frontend_simple/.cache/
 package-lock.json
 
 # --- OS ---
