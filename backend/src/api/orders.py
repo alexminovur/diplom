@@ -1,0 +1,168 @@
+# python
+from typing import List, Optional
+
+from fastapi import APIRouter, HTTPException
+from sqlalchemy import select, or_
+
+from backend.src.models.orders import OrderModel
+from backend.src.models.users import UserModel
+from backend.src.models.devices import DevicesModel
+from backend.src.schemas.orders import SOrderCreate, SOrderRead, SOrderUpdate
+
+from backend.src.api.dependencies import SessionDep
+
+router = APIRouter(
+    prefix="/orders",
+    tags=["Заказы"]
+)
+
+
+async def _normalize_id(value: Optional[int]) -> Optional[int]:
+    """
+    Преобразует часто встречающийся от frontend 0 в None.
+    """
+    if value is None:
+        return None
+    try:
+        v = int(value)
+    except Exception:
+        return None
+    return None if v == 0 else v
+
+
+async def _safe_get_id_or_none(session, model, obj_id: Optional[int]) -> Optional[int]:
+    """
+    Возвращает obj_id если запись существует, иначе None.
+    Не бросает исключений — делаем связь "мягкой".
+    """
+    if obj_id is None:
+        return None
+    obj = await session.get(model, obj_id)
+    return obj_id if obj else None
+
+
+@router.post("/create", response_model=SOrderRead, summary="Создать заказ")
+async def create_order(data: SOrderCreate, session: SessionDep, client_id: Optional[int] = None):
+    """
+    Создаёт заказ. Принимает client_id как query параметр (опционально).
+    Если client_id передан в query — он переопределяет client_id из тела запроса.
+    """
+    # выбираем client_id: query имеет приоритет над телом
+    raw_client_id = client_id if client_id is not None else data.client_id
+
+    # Нормализуем возможные 0 -> None
+    client_id = await _normalize_id(raw_client_id)
+    manager_id = await _normalize_id(data.manager_id)
+    master_id = await _normalize_id(data.master_id)
+    device_id = await _normalize_id(data.device_id)
+
+    # Если передан несуществующий id — просто сохраним как NULL (None)
+    client_id = await _safe_get_id_or_none(session, UserModel, client_id)
+    manager_id = await _safe_get_id_or_none(session, UserModel, manager_id)
+    master_id = await _safe_get_id_or_none(session, UserModel, master_id)
+    device_id = await _safe_get_id_or_none(session, DevicesModel, device_id)
+
+    new_order = OrderModel(
+        title=data.title,
+        client_id=client_id,
+        manager_id=manager_id,
+        master_id=master_id,
+        device_id=device_id,
+        difficult=data.difficult or "unknown",
+        status=data.status or "new",
+        description=data.description,
+    )
+    session.add(new_order)
+    await session.commit()
+    await session.refresh(new_order)
+    return new_order
+
+
+@router.get("/", response_model=List[SOrderRead], summary="Список всех заказов")
+async def list_orders(session: SessionDep):
+    query = select(OrderModel)
+    result = await session.execute(query)
+    orders = result.scalars().all()
+    return orders
+
+
+@router.get("/getOrders/{order_id}", response_model=SOrderRead, summary="Получить заказ по id")
+async def get_order(order_id: int, session: SessionDep):
+    query = select(OrderModel).where(OrderModel.id == order_id)
+    result = await session.execute(query)
+    order = result.scalars().first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Заказ не найден")
+    return order
+
+
+@router.put("/update/{order_id}", response_model=SOrderRead, summary="Обновить заказ")
+async def update_order(order_id: int, update: SOrderUpdate, session: SessionDep):
+    query = select(OrderModel).where(OrderModel.id == order_id)
+    result = await session.execute(query)
+    order = result.scalars().first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Заказ не найден")
+
+    payload = update.model_dump(exclude_unset=True)
+
+    # Нормализуем и делаем "мягкие" связи
+    if "client_id" in payload:
+        payload["client_id"] = await _normalize_id(payload.get("client_id"))
+        payload["client_id"] = await _safe_get_id_or_none(session, UserModel, payload.get("client_id"))
+    if "manager_id" in payload:
+        payload["manager_id"] = await _normalize_id(payload.get("manager_id"))
+        payload["manager_id"] = await _safe_get_id_or_none(session, UserModel, payload.get("manager_id"))
+    if "master_id" in payload:
+        payload["master_id"] = await _normalize_id(payload.get("master_id"))
+        payload["master_id"] = await _safe_get_id_or_none(session, UserModel, payload.get("master_id"))
+    if "device_id" in payload:
+        payload["device_id"] = await _normalize_id(payload.get("device_id"))
+        payload["device_id"] = await _safe_get_id_or_none(session, DevicesModel, payload.get("device_id"))
+
+    for key, value in payload.items():
+        setattr(order, key, value)
+    await session.commit()
+    await session.refresh(order)
+    return order
+
+
+@router.delete("/delete/{order_id}", summary="Удалить заказ (физически)")
+async def delete_order(order_id: int, session: SessionDep):
+    query = select(OrderModel).where(OrderModel.id == order_id)
+    result = await session.execute(query)
+    order = result.scalars().first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Заказ не найден")
+    await session.delete(order)
+    await session.commit()
+    return {"detail": "Заказ удалён"}
+
+
+@router.post("/cancel/{order_id}", response_model=SOrderRead, summary="Отменить заказ (пометить как cancelled)")
+async def cancel_order(order_id: int, session: SessionDep):
+    query = select(OrderModel).where(OrderModel.id == order_id)
+    result = await session.execute(query)
+    order = result.scalars().first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Заказ не найден")
+    order.status = "cancelled"
+    await session.commit()
+    await session.refresh(order)
+    return order
+
+@router.get("/by-user/{user_id}", response_model=List[SOrderRead], summary="Список заказов конкретного пользователя")
+async def list_orders_for_user(user_id: int, session: SessionDep):
+    """
+    Возвращает все заказы, где user_id совпадает с client_id, manager_id или master_id.
+    """
+    query = select(OrderModel).where(
+        or_(
+            OrderModel.client_id == user_id,
+            OrderModel.manager_id == user_id,
+            OrderModel.master_id == user_id,
+        )
+    )
+    result = await session.execute(query)
+    orders = result.scalars().all()
+    return orders

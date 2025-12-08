@@ -3,6 +3,7 @@ from __future__ import annotations
 from sqlalchemy import String, Integer, ForeignKey, Text, DateTime
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime
+from typing import Optional
 
 from backend.src.database import Model
 
@@ -22,6 +23,11 @@ class ClientProfilesModel(Model):
         ForeignKey("users.id", ondelete="CASCADE"),
         nullable=False,
         index=True
+    )
+
+    surname: Mapped[Optional[str]] = mapped_column(
+        String(100),
+        nullable=True,
     )
 
     address: Mapped[str | None] = mapped_column(

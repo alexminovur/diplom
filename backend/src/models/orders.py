@@ -24,6 +24,11 @@ class OrderModel(Model):
         autoincrement=True
     )
 
+    title: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+    )
+
     client_id: Mapped[int] = mapped_column(
         Integer,
         ForeignKey("users.id", ondelete="SET NULL"),
@@ -61,7 +66,6 @@ class OrderModel(Model):
         nullable=False,
         default="new"
     )
-
 
     description: Mapped[str | None] = mapped_column(
         Text,

@@ -1,4 +1,4 @@
-from typing import Literal
+from typing import Literal, Optional
 from pydantic import BaseModel
 
 AuthMethod = Literal["sms", "telegram"]
@@ -25,3 +25,6 @@ class SAuthVerify(BaseModel):
 class SAuthTokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    user_id: int
+    name: Optional[str] = None
+    role: str

@@ -11,6 +11,7 @@ from fastapi.responses import HTMLResponse
 from backend.src.api import users, options
 from backend.src.api.users import router
 from backend.src.api.auth import router as auth_router
+from backend.src.api import orders
 from backend.src.database import init_db
 
 from backend.src.tg_bot.bot import run_bot
@@ -44,6 +45,7 @@ app.add_middleware(
 app.include_router(users.router)
 app.include_router(options.router)
 app.include_router(auth_router)
+app.include_router(orders.router)
 
 # Thread(target=run_bot, daemon=True).start()
 
