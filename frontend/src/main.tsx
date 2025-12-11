@@ -1,10 +1,31 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+// -----------------------------
+// 1. Импорт React и ReactDOM
+// -----------------------------
+import React from "react";
+import ReactDOM from "react-dom/client";
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
+// -----------------------------
+// 2. Импорт глобальных стилей
+// -----------------------------
+import "./global.css";
+
+// -----------------------------
+// 3. Импорт корневого компонента приложения
+// -----------------------------
+import App from "./App";
+
+// -----------------------------
+// 4. Создание корня (root)
+// -----------------------------
+const root = ReactDOM.createRoot(
+  document.getElementById("root") as HTMLElement
+);
+
+// -----------------------------
+// 5. Рендер приложения
+// -----------------------------
+root.render(
+ <React.StrictMode>
     <App />
-  </StrictMode>,
-)
+ </React.StrictMode>
+);

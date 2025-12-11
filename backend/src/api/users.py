@@ -20,7 +20,7 @@ async def create_user(user: SUserCreate):
     user = await UserRepository.add_one(user)
     return user
 
-@router.post("/phone",
+@router.get("/phone",
              summary="Найти пользователя по телефону")
 async def find_user_by_phone(phone: str):
     user = await UserRepository.find_by_phone(phone)
@@ -51,7 +51,7 @@ async def get_user(user_id: int, session: SessionDep):
     return user
 
 
-@router.put("/update/{user_id}",
+@router.put("/{user_id}",
             response_model=SUserRead,
              summary="Обновить пользователя")
 async def update_user(user_id: int, user_update: SUserUpdate, session: SessionDep):
@@ -67,7 +67,7 @@ async def update_user(user_id: int, user_update: SUserUpdate, session: SessionDe
     return user
 
 
-@router.delete("/delete/{user_id}",
+@router.delete("/{user_id}",
                response_model=SUserDelete,
                summary="Удалить пользователя")
 async def delete_user(user_id: int, session: SessionDep):

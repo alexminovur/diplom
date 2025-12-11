@@ -18,9 +18,6 @@ from backend.src.tg_bot.bot import run_bot
 
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent.parent.parent  # это корень проекта
-FRONTEND_SIMPLE_DIR = BASE_DIR / "frontend_simple"
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # выполняется при старте
@@ -42,25 +39,13 @@ app.add_middleware(
 )
 
 
-app.include_router(users.router)
-app.include_router(options.router)
-app.include_router(auth_router)
-app.include_router(orders.router)
+app.include_router(users.router, prefix="/api")
+app.include_router(options.router, prefix="/api")
+app.include_router(auth_router, prefix="/api")
+app.include_router(orders.router, prefix="/api")
 
 # Thread(target=run_bot, daemon=True).start()
 
 
-# Указываем путь к фронтенду
-frontend_dir = Path(__file__).resolve().parent.parent.parent / "frontend_simple"
-
-# Подключаем статику (CSS, JS и т. д.)
-app.mount("/static", StaticFiles(directory=FRONTEND_SIMPLE_DIR), name="static")
-
-# Главная страница
-@app.get("/", response_class=HTMLResponse)
-async def serve_frontend():
-    index_path = FRONTEND_SIMPLE_DIR / "index.html"
-    return index_path.read_text(encoding="utf-8")
-
-if __name__ == "__main__":
-    uvicorn.run("main:app", reload=True)
+# if __name__ == "__main__":
+#     uvicorn.run("main:app", reload=True)
