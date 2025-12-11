@@ -1,0 +1,14 @@
+.root {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 1rem;
+    background: #B6AE9F;
+    border: 1px solid #000000;
+}
+.section {
+    margin-top: 1rem;
+    padding: 1rem;
+    border-radius: 0.5rem;
+    background: #B6AE9F;
+    border: 1px solid #000000;
+}
