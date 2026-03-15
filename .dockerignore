@@ -1,3 +1,4 @@
+# Python
 __pycache__/
 *.pyc
 *.pyo
@@ -9,7 +10,14 @@ __pycache__/
 .venv/
 venv/
 .env/
+
+# IDE
 .idea/
-node_modules/
+
+
+# Node
+frontend/node_modules/
+frontend/.cache/
 frontend/dist/
+
 *.DS_Store
