@@ -13,7 +13,7 @@ from backend.src.schemas.auth import (SAuthSelectMethod,
 from backend.src.schemas.users import SUserCreate, SUserAuthRegStart, SUserRead
 from backend.src.security.jwt import create_access_token, SECRET_KEY, ALGO
 
-router = APIRouter(prefix="/auth",
+router = APIRouter(prefix="/api/auth",
                    tags=["Авторизация"])
 
 
