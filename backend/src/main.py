@@ -47,5 +47,5 @@ app.include_router(orders.router, prefix="/api")
 # Thread(target=run_bot, daemon=True).start()
 
 
-# if __name__ == "__main__":
-#     uvicorn.run("main:app", reload=True)
+if __name__ == "__main__":
+    uvicorn.run("main:app", reload=True)

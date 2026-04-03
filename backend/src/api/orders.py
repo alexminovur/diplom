@@ -1,9 +1,11 @@
 # python
 from typing import List, Optional
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy import select, or_
+from sqlalchemy.orm import selectinload
 
+from backend.src.api.auth import get_current_user
 from backend.src.models.orders import OrderModel
 from backend.src.models.users import UserModel
 from backend.src.models.devices import DevicesModel
@@ -42,22 +44,24 @@ async def _safe_get_id_or_none(session, model, obj_id: Optional[int]) -> Optiona
 
 
 @router.post("/create", response_model=SOrderRead, summary="Создать заказ")
-async def create_order(data: SOrderCreate, session: SessionDep, client_id: Optional[int] = None):
+async def create_order(
+    data: SOrderCreate,
+    session: SessionDep,
+    current_user: UserModel = Depends(get_current_user)  # Добавляем текущего пользователя
+):
     """
     Создаёт заказ. Принимает client_id как query параметр (опционально).
     Если client_id передан в query — он переопределяет client_id из тела запроса.
     """
-    # выбираем client_id: query имеет приоритет над телом
-    raw_client_id = client_id if client_id is not None else data.client_id
+
+    client_id = current_user.id
 
     # Нормализуем возможные 0 -> None
-    client_id = await _normalize_id(raw_client_id)
     manager_id = await _normalize_id(data.manager_id)
     master_id = await _normalize_id(data.master_id)
     device_id = await _normalize_id(data.device_id)
 
     # Если передан несуществующий id — просто сохраним как NULL (None)
-    client_id = await _safe_get_id_or_none(session, UserModel, client_id)
     manager_id = await _safe_get_id_or_none(session, UserModel, manager_id)
     master_id = await _safe_get_id_or_none(session, UserModel, master_id)
     device_id = await _safe_get_id_or_none(session, DevicesModel, device_id)
@@ -166,3 +170,65 @@ async def list_orders_for_user(user_id: int, session: SessionDep):
     result = await session.execute(query)
     orders = result.scalars().all()
     return orders
+
+# @router.get("/my", response_model=List[SOrderRead], summary="Список заказов текущего пользователя")
+# async def list_my_orders(session: SessionDep, current_user: UserModel = Depends(get_current_user)):
+#     """
+#     Возвращает все заказы текущего пользователя.
+#     """
+#     query = select(OrderModel).where(
+#         or_(
+#             OrderModel.client_id == current_user.id,
+#             OrderModel.manager_id == current_user.id,
+#             OrderModel.master_id == current_user.id,
+#         )
+#     )
+#     result = await session.execute(query)
+#     orders = result.scalars().all()
+#     return orders
+
+
+@router.get("/my", response_model=List[SOrderRead], summary="Список заказов текущего пользователя")
+async def list_my_orders(session: SessionDep, current_user: UserModel = Depends(get_current_user)):
+    """
+    Возвращает все заказы текущего пользователя с информацией об устройстве.
+    """
+    query = (
+        select(OrderModel)
+        .options(selectinload(OrderModel.device))  # Загружаем данные устройства
+        .where(
+            or_(
+                OrderModel.client_id == current_user.id,
+                OrderModel.manager_id == current_user.id,
+                OrderModel.master_id == current_user.id,
+            )
+        )
+    )
+
+    result = await session.execute(query)
+    orders = result.scalars().all()
+
+    # Обогащаем заказы данными устройства
+    enriched_orders = []
+    for order in orders:
+        enriched_order = SOrderRead(
+            id=order.id,
+            title=order.title,
+            client_id=order.client_id,
+            manager_id=order.manager_id,
+            master_id=order.master_id,
+            device_id=order.device_id,
+            difficult=order.difficult,
+            status=order.status,
+            description=order.description,
+            created_at=order.created_at,
+            completed_at=order.completed_at,
+            # Добавляем данные устройства
+            device_type=order.device.name if order.device else None,
+            brand=order.device.brand if order.device else None,
+            model=order.device.model if order.device else None,
+            problem=order.description  # Используем description как проблему
+        )
+        enriched_orders.append(enriched_order)
+
+    return enriched_orders
