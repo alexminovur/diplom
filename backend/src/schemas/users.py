@@ -17,19 +17,7 @@ class SUserBase(BaseModel):
                                min_length=2,
                                max_length=50,
                                description="Имя пользователя")]
-    phone: Optional[str]
-
-# class SUser(BaseModel):
-#     name: Annotated[str, Field(..., min_length=2, max_length=50, description="Имя пользователя")]
-#     surname: Optional[str] = None
-#     email: Optional[EmailStr] = None
-#     phone: Optional[str] = None
-#     role: UserRole = Field("client")
-
-class SUserOptionalFields(BaseModel):
-    """Опциональные поля для расширенного CRUD"""
-    email: Optional[EmailStr] = None
-    role: Optional[UserRole] = "client"
+    email: EmailStr
 
 # -------------------------
 # Схемы для регистрации
@@ -40,17 +28,19 @@ class SUserAuthRegStart(SUserBase):
     # только имя и телефон
 
 
-class SUserCreate(SUserBase, SUserOptionalFields):
+class SUserCreate(SUserBase):
     """Полная схема создания пользователя в БД"""
     # сюда могут попадать дополнительные поля из SUserOptionalFields
     # используем для UserRepository.add_one()
+    role: UserRole = "client"
 
 # -------------------------
 # Схемы для чтения
 # -------------------------
 
-class SUserRead(SUserBase, SUserOptionalFields):
+class SUserRead(SUserBase):
     id: int
+    role: UserRole
     is_active: bool
     created_at: datetime
     updated_at: datetime
@@ -76,12 +66,12 @@ class SUserDelete(BaseModel):
 # -------------------------
 
 class SUserLogin(BaseModel):
-    phone: str  # вводится только телефон
+    email: EmailStr  # вводится только телефон
 
 
 class SUserLoginResponse(BaseModel):
     name: str
-    phone: str
+    email: EmailStr
 
 
 # -------------------------
@@ -90,3 +80,6 @@ class SUserLoginResponse(BaseModel):
 
 class SUserRegisterResponse(BaseModel):
     access_token: str
+    user_id: int
+    name: str
+    role: str
