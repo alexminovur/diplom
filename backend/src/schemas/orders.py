@@ -4,6 +4,7 @@ from typing import Optional, Literal, Annotated
 from datetime import datetime
 
 UserRole = Literal["client", "master", "manager", "admin"]
+PriorityOrder = Literal["normal", "urgent"]
 
 
 
@@ -16,6 +17,7 @@ class SOrderCreate(BaseModel):
     difficult: Optional[str] = Field(default="unknown", max_length=20)
     status: Optional[str] = Field(default="new", max_length=20)
     description: Optional[str] = None
+    priority: PriorityOrder = "normal"
 
     device_type: Optional[str] = None
     brand: Optional[str] = None
@@ -34,6 +36,7 @@ class SOrderRead(BaseModel):
     difficult: str
     status: str
     description: Optional[str]
+    priority: str
     created_at: Optional[datetime]
     completed_at: Optional[datetime]
     device_type: Optional[str] = None
@@ -52,6 +55,7 @@ class SOrderUpdate(BaseModel):
     difficult: Optional[str] = None
     status: Optional[str] = None
     description: Optional[str] = None
+    priority: Optional[PriorityOrder] = None
     completed_at: Optional[datetime] = None
     device_type: Optional[str] = None
     brand: Optional[str] = None
