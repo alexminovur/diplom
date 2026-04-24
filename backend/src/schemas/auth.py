@@ -1,26 +1,16 @@
-from typing import Literal, Optional
+from typing import Optional
 from pydantic import BaseModel
-
-AuthMethod = Literal["sms", "telegram"]
 
 class SAuthRegStart(BaseModel):
     name: str
-    phone: str
-
+    email: str
 
 class SAuthLoginStart(BaseModel):
-    phone: str
-
-
-class SAuthSelectMethod(BaseModel):
-    session_id: str
-    method: AuthMethod
-
+    email: str
 
 class SAuthVerify(BaseModel):
     session_id: str
     code: str
-
 
 class SAuthTokenResponse(BaseModel):
     access_token: str
