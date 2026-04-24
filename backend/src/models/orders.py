@@ -10,6 +10,7 @@ from backend.src.database import Model
 
 StatusOrder = Literal["new", "accepted", "in_progress", "completed", "cancelled"]
 DifficultOrder = Literal["unknown", "simple", "medium", "hard"]
+PriorityOrder = Literal["normal", "urgent"]
 
 def utcnow(): return datetime.now(timezone.utc)
 
@@ -65,6 +66,12 @@ class OrderModel(Model):
         String(20),
         nullable=False,
         default="new"
+    )
+
+    priority: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="normal",
     )
 
     description: Mapped[str | None] = mapped_column(

@@ -1,22 +1,35 @@
-# python
+from datetime import date, datetime, timezone
 from typing import List, Optional
 
-from fastapi import APIRouter, HTTPException, Depends
-from sqlalchemy import select, or_
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import selectinload
 
 from backend.src.api.auth import get_current_user
-from backend.src.models.orders import OrderModel
-from backend.src.models.users import UserModel
-from backend.src.models.devices import DevicesModel
-from backend.src.schemas.orders import SOrderCreate, SOrderRead, SOrderUpdate
-
 from backend.src.api.dependencies import SessionDep
+from backend.src.models.devices import DevicesModel
+from backend.src.models.order_metrics import OrderMetricsModel
+from backend.src.models.orders import OrderModel
+from backend.src.models.schedules import ScheduleModel
+from backend.src.models.users import UserModel
+from backend.src.schemas.orders import (
+    SAssignOrder,
+    SMasterLoad,
+    SOrderCreate,
+    SOrderRead,
+    SOrderUpdate,
+)
 
 router = APIRouter(
     prefix="/orders",
     tags=["Заказы"]
 )
+
+ACTIVE_STATUSES = {"new", "accepted", "in_progress"}
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
 
 
 async def _normalize_id(value: Optional[int]) -> Optional[int]:
@@ -43,6 +56,22 @@ async def _safe_get_id_or_none(session, model, obj_id: Optional[int]) -> Optiona
     return obj_id if obj else None
 
 
+async def _get_or_create_metrics(session, order: OrderModel) -> OrderMetricsModel:
+    query = select(OrderMetricsModel).where(OrderMetricsModel.order_id == order.id)
+    result = await session.execute(query)
+    metrics = result.scalars().first()
+    if metrics:
+        return metrics
+
+    metrics = OrderMetricsModel(
+        order_id=order.id,
+        master_id=order.master_id,
+        created_at=order.created_at,
+    )
+    session.add(metrics)
+    return metrics
+
+
 @router.post("/create", response_model=SOrderRead, summary="Создать заказ")
 async def create_order(
     data: SOrderCreate,
@@ -54,7 +83,10 @@ async def create_order(
     Если client_id передан в query — он переопределяет client_id из тела запроса.
     """
 
-    client_id = current_user.id
+    client_id = await _normalize_id(data.client_id)
+    client_id = await _safe_get_id_or_none(session, UserModel, client_id)
+    if client_id is None:
+        client_id = current_user.id
 
     # Нормализуем возможные 0 -> None
     manager_id = await _normalize_id(data.manager_id)
@@ -74,12 +106,131 @@ async def create_order(
         device_id=device_id,
         difficult=data.difficult or "unknown",
         status=data.status or "new",
+        priority=data.priority or "normal",
         description=data.description,
     )
     session.add(new_order)
+
+    await session.flush()
+
+    metrics = OrderMetricsModel(
+        order_id=new_order.id,
+        master_id=master_id,
+        created_at=new_order.created_at,
+    )
+    if master_id is not None:
+        metrics.assigned_at = new_order.created_at
+        metrics.time_to_assign = 0
+    session.add(metrics)
+
     await session.commit()
     await session.refresh(new_order)
     return new_order
+
+
+@router.get(
+    "/assignment/candidates",
+    response_model=List[SMasterLoad],
+    summary="Подобрать мастеров по дате с учетом загрузки",
+)
+async def assignment_candidates(
+    session: SessionDep,
+    work_date: date = Query(..., description="Дата назначения"),
+):
+    masters_query = (
+        select(UserModel)
+        .join(ScheduleModel, ScheduleModel.master_id == UserModel.id)
+        .where(
+            UserModel.role == "master",
+            ScheduleModel.work_date == work_date,
+            ScheduleModel.is_working.is_(True),
+        )
+    )
+    masters_result = await session.execute(masters_query)
+    masters = masters_result.scalars().all()
+    if not masters:
+        return []
+
+    master_ids = [m.id for m in masters]
+    loads_query = (
+        select(
+            OrderModel.master_id,
+            func.count(OrderModel.id).label("active_orders"),
+            func.coalesce(
+                func.sum(
+                    case((OrderModel.priority == "urgent", 1), else_=0)
+                ),
+                0,
+            ).label("urgent_active_orders"),
+        )
+        .where(
+            OrderModel.master_id.in_(master_ids),
+            OrderModel.status.in_(ACTIVE_STATUSES),
+        )
+        .group_by(OrderModel.master_id)
+    )
+    loads_result = await session.execute(loads_query)
+    load_by_master = {
+        row.master_id: {
+            "active_orders": int(row.active_orders or 0),
+            "urgent_active_orders": int(row.urgent_active_orders or 0),
+        }
+        for row in loads_result
+    }
+
+    items = [
+        SMasterLoad(
+            master_id=master.id,
+            master_name=master.name,
+            active_orders=load_by_master.get(master.id, {}).get("active_orders", 0),
+            urgent_active_orders=load_by_master.get(master.id, {}).get("urgent_active_orders", 0),
+        )
+        for master in masters
+    ]
+    items.sort(key=lambda x: (x.urgent_active_orders, x.active_orders, x.master_id))
+    return items
+
+
+@router.post("/{order_id}/assign", response_model=SOrderRead, summary="Назначить заявку мастеру вручную")
+async def assign_order(
+    order_id: int,
+    data: SAssignOrder,
+    session: SessionDep,
+):
+    order_query = select(OrderModel).where(OrderModel.id == order_id)
+    order_result = await session.execute(order_query)
+    order = order_result.scalars().first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Заказ не найден")
+
+    master = await session.get(UserModel, data.master_id)
+    if not master or master.role != "master":
+        raise HTTPException(status_code=404, detail="Мастер не найден")
+
+    target_date = data.work_date or date.today()
+    schedule_query = select(ScheduleModel).where(
+        ScheduleModel.master_id == data.master_id,
+        ScheduleModel.work_date == target_date,
+        ScheduleModel.is_working.is_(True),
+    )
+    schedule_result = await session.execute(schedule_query)
+    schedule = schedule_result.scalars().first()
+    if not schedule:
+        raise HTTPException(status_code=400, detail="Мастер не работает в выбранную дату")
+
+    order.master_id = master.id
+    if order.status == "new":
+        order.status = "accepted"
+
+    metrics = await _get_or_create_metrics(session, order)
+    assigned_at = utcnow()
+    metrics.master_id = master.id
+    metrics.assigned_at = assigned_at
+    metrics.time_to_assign = int((assigned_at - metrics.created_at).total_seconds())
+
+    await session.commit()
+    await session.refresh(order)
+    return order
 
 
 @router.get("/", response_model=List[SOrderRead], summary="Список всех заказов")
@@ -108,6 +259,7 @@ async def update_order(order_id: int, update: SOrderUpdate, session: SessionDep)
     if not order:
         raise HTTPException(status_code=404, detail="Заказ не найден")
 
+    old_status = order.status
     payload = update.model_dump(exclude_unset=True)
 
     # Нормализуем и делаем "мягкие" связи
@@ -124,8 +276,25 @@ async def update_order(order_id: int, update: SOrderUpdate, session: SessionDep)
         payload["device_id"] = await _normalize_id(payload.get("device_id"))
         payload["device_id"] = await _safe_get_id_or_none(session, DevicesModel, payload.get("device_id"))
 
+    if payload.get("status") == "completed" and not payload.get("completed_at"):
+        payload["completed_at"] = utcnow()
+
     for key, value in payload.items():
         setattr(order, key, value)
+
+    metrics = await _get_or_create_metrics(session, order)
+    if "master_id" in payload and payload.get("master_id") is not None:
+        assigned_at = utcnow()
+        metrics.master_id = payload["master_id"]
+        metrics.assigned_at = assigned_at
+        metrics.time_to_assign = int((assigned_at - metrics.created_at).total_seconds())
+
+    if order.status == "completed" and old_status != "completed":
+        completed_at = order.completed_at or utcnow()
+        order.completed_at = completed_at
+        metrics.completed_at = completed_at
+        metrics.time_to_complete = int((completed_at - metrics.created_at).total_seconds())
+
     await session.commit()
     await session.refresh(order)
     return order
@@ -220,6 +389,7 @@ async def list_my_orders(session: SessionDep, current_user: UserModel = Depends(
             device_id=order.device_id,
             difficult=order.difficult,
             status=order.status,
+            priority=order.priority,
             description=order.description,
             created_at=order.created_at,
             completed_at=order.completed_at,

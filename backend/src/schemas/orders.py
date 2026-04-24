@@ -1,7 +1,6 @@
-from pydantic import BaseModel, EmailStr, Field
-from pydantic.config import ConfigDict
-from typing import Optional, Literal, Annotated
-from datetime import datetime
+from pydantic import BaseModel, Field
+from typing import Optional, Literal
+from datetime import date, datetime
 
 UserRole = Literal["client", "master", "manager", "admin"]
 
@@ -15,6 +14,7 @@ class SOrderCreate(BaseModel):
     device_id: Optional[int] = None
     difficult: Optional[str] = Field(default="unknown", max_length=20)
     status: Optional[str] = Field(default="new", max_length=20)
+    priority: Optional[str] = Field(default="normal", max_length=20)
     description: Optional[str] = None
 
     device_type: Optional[str] = None
@@ -33,6 +33,7 @@ class SOrderRead(BaseModel):
     device_id: Optional[int]
     difficult: str
     status: str
+    priority: str = "normal"
     description: Optional[str]
     created_at: Optional[datetime]
     completed_at: Optional[datetime]
@@ -51,6 +52,7 @@ class SOrderUpdate(BaseModel):
     device_id: Optional[int] = None
     difficult: Optional[str] = None
     status: Optional[str] = None
+    priority: Optional[str] = None
     description: Optional[str] = None
     completed_at: Optional[datetime] = None
     device_type: Optional[str] = None
@@ -59,3 +61,16 @@ class SOrderUpdate(BaseModel):
     problem: Optional[str] = None
 
     model_config = {"from_attributes": True}
+
+
+class SAssignOrder(BaseModel):
+    master_id: int
+    work_date: date | None = None
+
+
+class SMasterLoad(BaseModel):
+    master_id: int
+    master_name: Optional[str] = None
+    active_orders: int
+    urgent_active_orders: int
+

@@ -7,3 +7,4 @@ from .purchases import PurchasesModel
 from .reports import ReportModel
 from .feedbacks import FeedbacksModel
 from .schedules import ScheduleModel
+from .order_metrics import OrderMetricsModel
