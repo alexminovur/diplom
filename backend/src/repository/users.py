@@ -30,6 +30,14 @@ class UserRepository:
             return result.scalars().first()
 
     @classmethod
+    async def find_by_email(cls, email: str) -> UserModel | None:
+        """Найти пользователя по почте"""
+        async with new_async_session() as session:
+            query = select(UserModel).where(UserModel.email == email)
+            result = await session.execute(query)
+            return result.scalars().first()
+
+    @classmethod
     async def find_by_id(cls, user_id: int) -> UserModel | None:
         """Найти пользователя по ID"""
         async with new_async_session() as session:

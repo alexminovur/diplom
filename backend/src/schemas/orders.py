@@ -3,6 +3,7 @@ from typing import Optional, Literal
 from datetime import date, datetime
 
 UserRole = Literal["client", "master", "manager", "admin"]
+PriorityOrder = Literal["normal", "urgent"]
 
 
 
@@ -16,6 +17,7 @@ class SOrderCreate(BaseModel):
     status: Optional[str] = Field(default="new", max_length=20)
     priority: Optional[str] = Field(default="normal", max_length=20)
     description: Optional[str] = None
+    priority: PriorityOrder = "normal"
 
     device_type: Optional[str] = None
     brand: Optional[str] = None
@@ -35,6 +37,7 @@ class SOrderRead(BaseModel):
     status: str
     priority: str = "normal"
     description: Optional[str]
+    priority: str
     created_at: Optional[datetime]
     completed_at: Optional[datetime]
     device_type: Optional[str] = None
@@ -54,6 +57,7 @@ class SOrderUpdate(BaseModel):
     status: Optional[str] = None
     priority: Optional[str] = None
     description: Optional[str] = None
+    priority: Optional[PriorityOrder] = None
     completed_at: Optional[datetime] = None
     device_type: Optional[str] = None
     brand: Optional[str] = None

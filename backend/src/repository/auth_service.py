@@ -1,56 +1,114 @@
-# backend/src/repository/AuthService.py
-
 import uuid
 from datetime import datetime, timezone, timedelta
-from sqlalchemy import select
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+
 from backend.src.database import new_async_session
 from backend.src.models.pending_reg import PendingRegistration
 
 class AuthService:
+    # Настройки для Yandex Mail
+    EMAIL_CONFIG = {
+        "host": "smtp.yandex.ru",
+        "port": 587,
+        "username": "diplomotp@yandex.com",
+        "password": "stabwtdeczgacmod",
+        "sender": "diplomotp@yandex.com",
+        "use_tls": True
+    }
+
     @staticmethod
-    async def send_code(phone: str, name: str, method: str = "sms") -> str:
-        if phone=="000" or phone=="111" or phone=="222" or phone=="333":
-            code = "123"
+    async def send_code(email: str, name: str) -> str:
+        # Генерация кода
+        if email in ["test@test.com", "admin@test.com"]:
+            code = "123456"
         else:
             code = AuthService.gen_code()
+
+        print(f"[КОД ДЛЯ ТЕСТИРОВАНИЯ] Код для {email}: {code}")  # 🔥 Дублируем в консоль
+
         session_id = str(uuid.uuid4())
 
+        # Вычисляем время истечения (10 минут)
+        expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+
         async with new_async_session() as session:
-            # Создаем новую сессию подтверждения
             reg = PendingRegistration(
                 id=session_id,
                 name=name,
-                phone=phone,
+                email=email,
                 code=code,
-                method=method,
                 attempts=0,
-                last_sent_at=datetime.now(timezone.utc)
+                last_sent_at=datetime.now(timezone.utc),
+                created_at=datetime.now(timezone.utc),
+                expires_at=expires_at
             )
             session.add(reg)
             await session.commit()
 
-        # Здесь можно интегрировать реальную отправку:
-        if method == "sms":
-            print(f"[FAKE SMS] Отправляем на {phone}: код {code}")
-        elif method == "telegram":
-            print(f"[FAKE Telegram] Для {phone}: код {code}")
-        elif method == "test_sms":
-            print(f"[FAKE Email] На {phone}: код {code}")
+        # Отправляем email
+        AuthService.send_email(email, name, code)
 
         return session_id
 
     @staticmethod
     def gen_code() -> str:
-        return str(uuid.uuid4().int)[:6]
+        import random
+        return ''.join([str(random.randint(0, 9)) for _ in range(6)])  # 6 случайных цифр
+
+    @staticmethod
+    def send_email(email: str, name: str, code: str):
+        """Отправка кода по email"""
+        try:
+            # Для демо режима
+            print(f"[EMAIL DEBUG] Отправляем email на {email}")
+            print(f"[EMAIL DEBUG] Код: {code}")
+
+            msg = MIMEMultipart()
+            msg['From'] = AuthService.EMAIL_CONFIG['sender']
+            msg['To'] = email
+            msg['Subject'] = "Код подтверждения - Сервис Ремонта"
+
+            body = f"""
+Здравствуйте, {name}!
+
+Ваш код подтверждения для входа в систему: {code}
+
+Введите этот код в приложении для завершения авторизации.
+
+Код действителен 10 минут.
+
+--
+Сервис Ремонта Бытовой Техники
+            """
+
+            msg.attach(MIMEText(body, 'plain', 'utf-8'))
+
+            server = smtplib.SMTP(AuthService.EMAIL_CONFIG['host'], AuthService.EMAIL_CONFIG['port'])
+            server.starttls()
+            server.login(AuthService.EMAIL_CONFIG['username'], AuthService.EMAIL_CONFIG['password'])
+            server.sendmail(AuthService.EMAIL_CONFIG['sender'], email, msg.as_string())
+            server.quit()
+
+            print(f"[EMAIL SENT] Код {code} отправлен на {email}")
+            return True
+
+        except Exception as e:
+            print(f"[EMAIL ERROR] Не удалось отправить email на {email}: {e}")
+            # Для тестирования все равно показываем код
+            print(f"[ТЕСТ] Код для {email}: {code}")
+            return True
 
     @staticmethod
     async def verify_code(session_id: str, code: str) -> bool:
-        """
-        Проверка кода по session_id.
-        """
         async with new_async_session() as session:
             reg = await session.get(PendingRegistration, session_id)
             if not reg:
+                return False
+
+            # защита от перебора
+            if reg.attempts >= 5:
                 return False
 
             if reg.code != code:

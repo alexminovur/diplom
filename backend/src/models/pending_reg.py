@@ -20,8 +20,8 @@ class PendingRegistration(Model):
         nullable=False
     )
 
-    phone: Mapped[str] = mapped_column(
-        String(32),
+    email: Mapped[str] = mapped_column(
+        String(255),
         nullable=False
     )
 

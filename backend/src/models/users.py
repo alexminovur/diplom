@@ -19,19 +19,17 @@ class UserModel(Model):
         autoincrement=True
     )
 
+    name: Mapped[str] = mapped_column(
+        String(100),
+        nullable=True,
+    )
+
     email: Mapped[str] = mapped_column(
         String(255),
         unique=True,
         index=True,
         nullable=True,
     )
-
-    name: Mapped[str] = mapped_column(
-        String(100),
-        nullable=True,
-    )
-
-
 
     phone: Mapped[Optional[str]] = mapped_column(
         String(32),
@@ -64,4 +62,7 @@ class UserModel(Model):
         onupdate=lambda: datetime.now(timezone.utc),
     )
 
+    orders_as_client = relationship("OrderModel", foreign_keys="OrderModel.client_id", back_populates="client")
+    orders_as_manager = relationship("OrderModel", foreign_keys="OrderModel.manager_id", back_populates="manager")
+    orders_as_master = relationship("OrderModel", foreign_keys="OrderModel.master_id", back_populates="master")
     devices = relationship("DevicesModel", back_populates="owner")
