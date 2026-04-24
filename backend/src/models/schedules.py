@@ -1,16 +1,19 @@
 from __future__ import annotations
 
-from sqlalchemy import DateTime, Date, ForeignKey, Integer
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from datetime import date
 
-from datetime import datetime, timezone
+from sqlalchemy import Boolean, Date, ForeignKey, Integer, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.src.database import Model
 
 
 class ScheduleModel(Model):
     __tablename__ = "schedules"
-    __table_args__ = {'extend_existing': True}
+    __table_args__ = (
+        UniqueConstraint("master_id", "work_date", name="uq_schedule_master_date"),
+        {"extend_existing": True},
+    )
 
     id: Mapped[int] = mapped_column(
         Integer,
@@ -25,19 +28,15 @@ class ScheduleModel(Model):
         index=True
     )
 
-    work_date: Mapped[Date] = mapped_column(
+    work_date: Mapped[date] = mapped_column(
         Date,
         nullable=False
     )
 
-    start_time: Mapped[DateTime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False
-    )
-
-    end_time: Mapped[DateTime] = mapped_column(
-        DateTime(timezone=True),
-        nullable=False
+    is_working: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=True,
     )
 
     master = relationship("UserModel")

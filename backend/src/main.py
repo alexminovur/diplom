@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
 
-from backend.src.api import users, options
+from backend.src.api import users, options, schedules
 from backend.src.api.users import router
 from backend.src.api.auth import router as auth_router
 from backend.src.api import orders
@@ -43,6 +43,7 @@ app.include_router(users.router, prefix="/api")
 app.include_router(options.router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(orders.router, prefix="/api")
+app.include_router(schedules.router, prefix="/api")
 
 # Thread(target=run_bot, daemon=True).start()
 
