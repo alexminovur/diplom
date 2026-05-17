@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime, timezone
 from typing import Literal
 
-from backend.src.database import Model
+from src.database import Model
 
 StatusOrder = Literal["new", "accepted", "in_progress", "completed", "cancelled"]
 DifficultOrder = Literal["unknown", "simple", "medium", "hard"]

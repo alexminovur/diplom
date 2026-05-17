@@ -1,8 +1,8 @@
 import asyncio
 from telegram import Update
 from telegram.ext import ApplicationBuilder, CommandHandler, ContextTypes
-from backend.src.database import new_async_session
-from backend.src.models.pending_reg import PendingRegistration
+from src.database import new_async_session
+from src.models.pending_reg import PendingRegistration
 
 
 BOT_TOKEN = "7814682220:AAECgs71OOWpqaVJCaBPbbz-oS3-qauyXKY"

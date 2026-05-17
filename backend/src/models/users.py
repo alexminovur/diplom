@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime, timezone
 from typing import Literal, Optional
 
-from backend.src.database import Model
+from src.database import Model
 
 UserRole = Literal["client", "master", "manager", "admin"]
 

@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy import String, Integer, DateTime
 
-from backend.src.database import Model
+from src.database import Model
 
 
 class PendingRegistration(Model):

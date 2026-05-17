@@ -1,9 +1,9 @@
 from uuid import uuid4
 
-from backend.src.database import init_db, delete_db
+from src.database import init_db, delete_db
 from fastapi import APIRouter
-from backend.src.api.dependencies import SessionDep
-from backend.src.models.devices import DevicesModel
+from src.api.dependencies import SessionDep
+from src.models.devices import DevicesModel
 
 
 router = APIRouter(

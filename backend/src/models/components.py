@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from sqlalchemy import String, Integer, Float, DateTime
 from sqlalchemy.orm import Mapped, mapped_column
 
-from backend.src.database import Model
+from src.database import Model
 
 def utcnow(): return datetime.now(timezone.utc)
 

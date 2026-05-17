@@ -3,14 +3,14 @@ from fastapi import APIRouter, HTTPException, Depends, Header
 from datetime import datetime, timezone
 from jose import jwt, JWTError
 
-from backend.src.database import new_async_session
-from backend.src.models import UserModel
-from backend.src.models.pending_reg import PendingRegistration
-from backend.src.repository.auth_service import AuthService
-from backend.src.repository.users import UserRepository
-from backend.src.schemas.auth import SAuthRegStart, SAuthLoginStart, SAuthTokenResponse, SAuthVerify
-from backend.src.schemas.users import SUserCreate, SUserAuthRegStart, SUserRead
-from backend.src.security.jwt import create_access_token, SECRET_KEY, ALGO
+from src.database import new_async_session
+from src.models import UserModel
+from src.models.pending_reg import PendingRegistration
+from src.repository.auth_service import AuthService
+from src.repository.users import UserRepository
+from src.schemas.auth import SAuthRegStart, SAuthLoginStart, SAuthTokenResponse, SAuthVerify
+from src.schemas.users import SUserCreate, SUserAuthRegStart, SUserRead
+from src.security.jwt import create_access_token, SECRET_KEY, ALGO
 
 router = APIRouter(prefix="/auth",
                    tags=["Авторизация"])

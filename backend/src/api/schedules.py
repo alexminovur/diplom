@@ -3,10 +3,10 @@ from datetime import date
 from fastapi import APIRouter, HTTPException
 from sqlalchemy import select
 
-from backend.src.api.dependencies import SessionDep
-from backend.src.models.schedules import ScheduleModel
-from backend.src.models.users import UserModel
-from backend.src.schemas.schedules import SScheduleRead, SScheduleUpsert
+from src.api.dependencies import SessionDep
+from src.models.schedules import ScheduleModel
+from src.models.users import UserModel
+from src.schemas.schedules import SScheduleRead, SScheduleUpsert
 
 router = APIRouter(prefix="/schedules", tags=["Расписание"])
 

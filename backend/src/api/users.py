@@ -1,11 +1,11 @@
 from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy import select
 
-from backend.src.models.users import UserModel
-from backend.src.repository.users import UserRepository
-from backend.src.schemas.users import SUserCreate, SUserRead, SUserUpdate, SUserDelete
+from src.models.users import UserModel
+from src.repository.users import UserRepository
+from src.schemas.users import SUserCreate, SUserRead, SUserUpdate, SUserDelete
 
-from backend.src.api.dependencies import SessionDep
+from src.api.dependencies import SessionDep
 
 
 router = APIRouter(

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import datetime, timezone
 from typing import Literal
 
-from backend.src.database import Model
+from src.database import Model
 
 ReviewGrade = Literal[1, 2, 3, 4, 5]
 def utcnow(): return datetime.now(timezone.utc)

@@ -12,11 +12,11 @@ class OTPService:
     def __init__(self):
         # Настройки для email
         self.email_config = {
-            "host": "smtp.gmail.com",
+            "host": "smtp.yandex.com",
             "port": 587,
-            "username": "your_email@gmail.com",  # Заменить на реальные данные
-            "password": "your_app_password",  # App password для Gmail
-            "sender": "your_email@gmail.com",
+            "username": "diplomotp@yandex.com",
+            "password": "nthlvxigojbbfzbj",
+            "sender": "diplomotp@yandex.com",
             "use_tls": True
         }
 
@@ -27,16 +27,14 @@ class OTPService:
         }
 
     def generate_code(self, length: int = 6) -> str:
-        """Генерация кода подтверждения"""
         return ''.join(random.choices('0123456789', k=length))
 
     def send_email_code(self, to_email: str, code: str) -> bool:
-        """Отправка кода по email"""
         try:
-            if self.email_config["provider"] == "fake":
-                # Для демо - просто печатаем в консоль
-                print(f"ДЕМО EMAIL: Код {code} отправлен на {to_email}")
-                return True
+            # if self.email_config["provider"] == "fake":
+            #     # Для демо - просто печатаем в консоль
+            #     print(f"ДЕМО EMAIL: Код {code} отправлен на {to_email}")
+            #     return True
 
             # Реальная отправка
             msg = MIMEMultipart()

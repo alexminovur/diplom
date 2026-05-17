@@ -5,14 +5,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import case, func, or_, select
 from sqlalchemy.orm import selectinload
 
-from backend.src.api.auth import get_current_user
-from backend.src.api.dependencies import SessionDep
-from backend.src.models.devices import DevicesModel
-from backend.src.models.order_metrics import OrderMetricsModel
-from backend.src.models.orders import OrderModel
-from backend.src.models.schedules import ScheduleModel
-from backend.src.models.users import UserModel
-from backend.src.schemas.orders import (
+from src.api.auth import get_current_user
+from src.api.dependencies import SessionDep
+from src.models.devices import DevicesModel
+from src.models.order_metrics import OrderMetricsModel
+from src.models.orders import OrderModel
+from src.models.schedules import ScheduleModel
+from src.models.users import UserModel
+from src.schemas.orders import (
     SAssignOrder,
     SMasterLoad,
     SOrderCreate,

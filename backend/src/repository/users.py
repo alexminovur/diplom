@@ -1,9 +1,9 @@
 from sqlalchemy import select, update, delete
 from sqlalchemy.exc import IntegrityError
 
-from backend.src.database import new_async_session
-from backend.src.schemas.users import SUserCreate, SUserUpdate, SUserBase
-from backend.src.models.users import UserModel
+from src.database import new_async_session
+from src.schemas.users import SUserCreate, SUserUpdate, SUserBase
+from src.models.users import UserModel
 
 class UserRepository:
     @classmethod

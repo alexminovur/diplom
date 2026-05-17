@@ -4,8 +4,8 @@ import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 
-from backend.src.database import new_async_session
-from backend.src.models.pending_reg import PendingRegistration
+from src.database import new_async_session
+from src.models.pending_reg import PendingRegistration
 
 class AuthService:
     # Настройки для Yandex Mail
