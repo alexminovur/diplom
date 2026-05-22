@@ -12,8 +12,8 @@ class AuthService:
     EMAIL_CONFIG = {
         "host": "smtp.yandex.ru",
         "port": 587,
-        "username": "diplomotp@yandex.com",
-        "password": "stabwtdeczgacmod",
+        "username": "diplomotp@yandex.ru",
+        "password": "nthlvxigojbbfzbj",
         "sender": "diplomotp@yandex.com",
         "use_tls": True
     }
@@ -21,17 +21,17 @@ class AuthService:
     @staticmethod
     async def send_code(email: str, name: str) -> str:
         # Генерация кода
-        if email in ["test@test.com", "admin@test.com"]:
+        if email in ["test@test.com", "admin@test.com", "master@test.com", "client@test.com", "manager@test.com"]:
             code = "123456"
         else:
             code = AuthService.gen_code()
 
-        print(f"[КОД ДЛЯ ТЕСТИРОВАНИЯ] Код для {email}: {code}")  # 🔥 Дублируем в консоль
+        print(f"[КОД ДЛЯ ТЕСТИРОВАНИЯ] Код для {email}: {code}")  # Дубликат в консоль
 
         session_id = str(uuid.uuid4())
 
-        # Вычисляем время истечения (10 минут)
-        expires_at = datetime.now(timezone.utc) + timedelta(minutes=10)
+        # Вычисляем время истечения (1 минутвв)
+        expires_at = datetime.now(timezone.utc) + timedelta(minutes=1)
 
         async with new_async_session() as session:
             reg = PendingRegistration(
@@ -71,16 +71,16 @@ class AuthService:
             msg['Subject'] = "Код подтверждения - Сервис Ремонта"
 
             body = f"""
-Здравствуйте, {name}!
-
-Ваш код подтверждения для входа в систему: {code}
-
-Введите этот код в приложении для завершения авторизации.
-
-Код действителен 10 минут.
-
---
-Сервис Ремонта Бытовой Техники
+            Здравствуйте, {name}!
+            
+            Ваш код подтверждения для входа в систему: {code}
+            
+            Введите этот код в приложении для завершения авторизации.
+            
+            Код действителен 10 минут.
+            
+            --
+            Сервис Ремонта Бытовой Техники
             """
 
             msg.attach(MIMEText(body, 'plain', 'utf-8'))
