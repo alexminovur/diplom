@@ -19,11 +19,6 @@ from src.api.users import router
 from src.api.auth import router as auth_router
 from src.database import init_db
 
-
-# from tg_bot.bot import run_bot
-
-
-from src.tg_bot.bot import run_bot
 from pathlib import Path
 
 @asynccontextmanager

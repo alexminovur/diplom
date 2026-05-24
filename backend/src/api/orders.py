@@ -9,7 +9,7 @@ from src.api.auth import get_current_user
 from src.api.dependencies import SessionDep
 from src.models.devices import DevicesModel
 from src.models.order_metrics import OrderMetricsModel
-from src.models.orders import OrderModel
+from src.models.orders import OrderModel, OrderStatus, normalize_order_status
 from src.models.schedules import ScheduleModel
 from src.models.users import UserModel
 from src.schemas.orders import (
@@ -17,15 +17,24 @@ from src.schemas.orders import (
     SMasterLoad,
     SOrderCreate,
     SOrderRead,
+    SOrderStatusUpdate,
     SOrderUpdate,
 )
+from src.repository.auth_service import AuthService
 
 router = APIRouter(
     prefix="/orders",
     tags=["Заказы"]
 )
 
-ACTIVE_STATUSES = {"new", "accepted", "in_progress"}
+ACTIVE_STATUSES = {
+    OrderStatus.NEW.value,
+    OrderStatus.DIAGNOSTICS.value,
+    OrderStatus.AWAITING_APPROVAL.value,
+    OrderStatus.AWAITING_PARTS.value,
+    OrderStatus.IN_REPAIR.value,
+    OrderStatus.READY_FOR_PICKUP.value,
+}
 
 
 def utcnow() -> datetime:
@@ -72,6 +81,13 @@ async def _get_or_create_metrics(session, order: OrderModel) -> OrderMetricsMode
     return metrics
 
 
+def _apply_completed_state(order: OrderModel, metrics: OrderMetricsModel) -> None:
+    completed_at = order.completed_at or utcnow()
+    order.completed_at = completed_at
+    metrics.completed_at = completed_at
+    metrics.time_to_complete = int((completed_at - metrics.created_at).total_seconds())
+
+
 @router.post("/create", response_model=SOrderRead, summary="Создать заказ")
 async def create_order(
     data: SOrderCreate,
@@ -98,6 +114,22 @@ async def create_order(
     master_id = await _safe_get_id_or_none(session, UserModel, master_id)
     device_id = await _safe_get_id_or_none(session, DevicesModel, device_id)
 
+    # Вариант B: если device_id не передан, но пришли данные об устройстве — создаём запись
+    if device_id is None and (data.device_type or data.brand or data.model):
+        name = data.device_type or (f"{(data.brand or '').strip()} {(data.model or '').strip()}".strip() or "device")
+        new_device = DevicesModel(
+            owner_id=client_id,
+            name=name,
+            brand=data.brand,
+            model=data.model,
+            description=None,
+        )
+        session.add(new_device)
+        await session.flush()
+        device_id = new_device.id
+
+    normalized_status = normalize_order_status(data.status) or OrderStatus.NEW.value
+
     new_order = OrderModel(
         title=data.title,
         client_id=client_id,
@@ -105,7 +137,7 @@ async def create_order(
         master_id=master_id,
         device_id=device_id,
         difficult=data.difficult or "unknown",
-        status=data.status or "new",
+        status=normalized_status,
         priority=data.priority or "normal",
         description=data.description,
     )
@@ -121,6 +153,8 @@ async def create_order(
     if master_id is not None:
         metrics.assigned_at = new_order.created_at
         metrics.time_to_assign = 0
+    if new_order.status == OrderStatus.COMPLETED.value:
+        _apply_completed_state(new_order, metrics)
     session.add(metrics)
 
     await session.commit()
@@ -219,8 +253,8 @@ async def assign_order(
         raise HTTPException(status_code=400, detail="Мастер не работает в выбранную дату")
 
     order.master_id = master.id
-    if order.status == "new":
-        order.status = "accepted"
+    if order.status == OrderStatus.NEW.value:
+        order.status = OrderStatus.DIAGNOSTICS.value
 
     metrics = await _get_or_create_metrics(session, order)
     assigned_at = utcnow()
@@ -235,20 +269,64 @@ async def assign_order(
 
 @router.get("/", response_model=List[SOrderRead], summary="Список всех заказов")
 async def list_orders(session: SessionDep):
-    query = select(OrderModel)
+    query = select(OrderModel).options(selectinload(OrderModel.device))
     result = await session.execute(query)
     orders = result.scalars().all()
-    return orders
+
+    enriched_orders = []
+    for order in orders:
+        enriched_order = SOrderRead(
+            id=order.id,
+            title=order.title,
+            client_id=order.client_id,
+            client_email=(await session.get(UserModel, order.client_id)).email if order.client_id and await session.get(UserModel, order.client_id) else None,
+            manager_id=order.manager_id,
+            master_id=order.master_id,
+            device_id=order.device_id,
+            difficult=order.difficult,
+            status=order.status,
+            priority=order.priority,
+            description=order.description,
+            created_at=order.created_at,
+            completed_at=order.completed_at,
+            device_type=order.device.name if order.device else None,
+            brand=order.device.brand if order.device else None,
+            model=order.device.model if order.device else None,
+            problem=order.problem,
+        )
+        enriched_orders.append(enriched_order)
+
+    return enriched_orders
 
 
 @router.get("/getOrders/{order_id}", response_model=SOrderRead, summary="Получить заказ по id")
 async def get_order(order_id: int, session: SessionDep):
-    query = select(OrderModel).where(OrderModel.id == order_id)
+    query = select(OrderModel).options(selectinload(OrderModel.device)).where(OrderModel.id == order_id)
     result = await session.execute(query)
     order = result.scalars().first()
     if not order:
         raise HTTPException(status_code=404, detail="Заказ не найден")
-    return order
+
+    enriched_order = SOrderRead(
+        id=order.id,
+        title=order.title,
+        client_id=order.client_id,
+        client_email=(await session.get(UserModel, order.client_id)).email if order.client_id and await session.get(UserModel, order.client_id) else None,
+        manager_id=order.manager_id,
+        master_id=order.master_id,
+        device_id=order.device_id,
+        difficult=order.difficult,
+        status=order.status,
+        priority=order.priority,
+        description=order.description,
+        created_at=order.created_at,
+        completed_at=order.completed_at,
+        device_type=order.device.name if order.device else None,
+        brand=order.device.brand if order.device else None,
+        model=order.device.model if order.device else None,
+        problem=order.problem,
+    )
+    return enriched_order
 
 
 @router.put("/update/{order_id}", response_model=SOrderRead, summary="Обновить заказ")
@@ -276,8 +354,39 @@ async def update_order(order_id: int, update: SOrderUpdate, session: SessionDep)
         payload["device_id"] = await _normalize_id(payload.get("device_id"))
         payload["device_id"] = await _safe_get_id_or_none(session, DevicesModel, payload.get("device_id"))
 
-    if payload.get("status") == "completed" and not payload.get("completed_at"):
-        payload["completed_at"] = utcnow()
+    # Если в апдейте пришли данные об устройстве, но device_id не указан — создаём устройство
+    if ("device_id" not in payload or payload.get("device_id") is None) and (
+        payload.get("device_type") or payload.get("brand") or payload.get("model")
+    ):
+        name = payload.get("device_type") or f"{(payload.get('brand') or '').strip()} {(payload.get('model') or '').strip()}".strip() or "device"
+        new_device = DevicesModel(
+            owner_id=order.client_id,
+            name=name,
+            brand=payload.get("brand"),
+            model=payload.get("model"),
+            description=None,
+        )
+        session.add(new_device)
+        await session.flush()
+        payload["device_id"] = new_device.id
+
+    # Удаляем временные поля device_type/brand/model из payload, чтобы не пытаться записать их в OrderModel
+    for tmp in ("device_type", "brand", "model"):
+        if tmp in payload:
+            payload.pop(tmp, None)
+
+    if "status" in payload:
+        status_value = payload.get("status")
+        if status_value is None:
+            payload.pop("status", None)
+        else:
+            payload["status"] = normalize_order_status(status_value)
+            if payload["status"] == OrderStatus.COMPLETED.value and not payload.get("completed_at"):
+                payload["completed_at"] = utcnow()
+
+    # Диагностика/выявленная проблема мастером хранится отдельно от client description.
+    if "problem" in payload and payload.get("problem") == "":
+        payload["problem"] = None
 
     for key, value in payload.items():
         setattr(order, key, value)
@@ -289,11 +398,69 @@ async def update_order(order_id: int, update: SOrderUpdate, session: SessionDep)
         metrics.assigned_at = assigned_at
         metrics.time_to_assign = int((assigned_at - metrics.created_at).total_seconds())
 
-    if order.status == "completed" and old_status != "completed":
-        completed_at = order.completed_at or utcnow()
-        order.completed_at = completed_at
-        metrics.completed_at = completed_at
-        metrics.time_to_complete = int((completed_at - metrics.created_at).total_seconds())
+    if order.status == OrderStatus.COMPLETED.value and old_status != OrderStatus.COMPLETED.value:
+        _apply_completed_state(order, metrics)
+
+    await session.commit()
+    await session.refresh(order)
+    return order
+
+
+@router.patch("/{order_id}/status", response_model=SOrderRead, summary="Изменить статус заказа")
+async def update_order_status(
+    order_id: int,
+    data: SOrderStatusUpdate,
+    session: SessionDep,
+):
+    query = select(OrderModel).where(OrderModel.id == order_id)
+    result = await session.execute(query)
+    order = result.scalars().first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Заказ не найден")
+
+    old_status = order.status
+    new_status = normalize_order_status(data.status) or OrderStatus.NEW.value
+    order.status = new_status
+
+    metrics = await _get_or_create_metrics(session, order)
+    if new_status == OrderStatus.COMPLETED.value and old_status != OrderStatus.COMPLETED.value:
+        _apply_completed_state(order, metrics)
+
+    await session.commit()
+    await session.refresh(order)
+    return order
+
+
+@router.post("/{order_id}/notify-ready", response_model=SOrderRead, summary="Уведомить клиента, что заказ готов к выдаче")
+async def notify_ready(
+    order_id: int,
+    session: SessionDep,
+    set_ready: bool = Query(False, description="Если true, перевести заказ в ready_for_pickup"),
+):
+    query = select(OrderModel).where(OrderModel.id == order_id)
+    result = await session.execute(query)
+    order = result.scalars().first()
+    if not order:
+        raise HTTPException(status_code=404, detail="Заказ не найден")
+
+    client = await session.get(UserModel, order.client_id) if order.client_id else None
+    if not client or not getattr(client, 'email', None):
+        raise HTTPException(status_code=400, detail="У клиента нет email для уведомления")
+
+    # Optionally set status
+    if set_ready:
+        old_status = order.status
+        order.status = OrderStatus.READY_FOR_PICKUP.value
+        metrics = await _get_or_create_metrics(session, order)
+        # no metrics change here other than status
+
+    # Send email (non-blocking tolerant)
+    # Use existing AuthService to send notification
+    try:
+        AuthService.send_ready_notification(client.email, getattr(client, 'name', ''), order.id, order.title or "")
+    except Exception:
+        # AuthService already handles errors internally; ignore here
+        pass
 
     await session.commit()
     await session.refresh(order)
@@ -319,7 +486,7 @@ async def cancel_order(order_id: int, session: SessionDep):
     order = result.scalars().first()
     if not order:
         raise HTTPException(status_code=404, detail="Заказ не найден")
-    order.status = "cancelled"
+    order.status = OrderStatus.CANCELLED.value
     await session.commit()
     await session.refresh(order)
     return order
@@ -384,7 +551,8 @@ async def list_my_orders(session: SessionDep, current_user: UserModel = Depends(
             id=order.id,
             title=order.title,
             client_id=order.client_id,
-            manager_id=order.manager_id,
+                client_email=(await session.get(UserModel, order.client_id)).email if order.client_id and await session.get(UserModel, order.client_id) else None,
+                manager_id=order.manager_id,
             master_id=order.master_id,
             device_id=order.device_id,
             difficult=order.difficult,
@@ -393,11 +561,10 @@ async def list_my_orders(session: SessionDep, current_user: UserModel = Depends(
             description=order.description,
             created_at=order.created_at,
             completed_at=order.completed_at,
-            # Добавляем данные устройства
             device_type=order.device.name if order.device else None,
             brand=order.device.brand if order.device else None,
             model=order.device.model if order.device else None,
-            problem=order.description  # Используем description как проблему
+            problem=order.problem,
         )
         enriched_orders.append(enriched_order)
 

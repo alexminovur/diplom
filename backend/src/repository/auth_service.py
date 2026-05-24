@@ -101,6 +101,45 @@ class AuthService:
             return True
 
     @staticmethod
+    def send_ready_notification(email: str, name: str, order_id: int, order_title: str):
+        """Отправка уведомления о готовности заказа по email.
+
+        Повторяет логику отправки, используемую в send_email, но с другим телом.
+        """
+        try:
+            print(f"[EMAIL DEBUG] Отправляем уведомление о готовности заказа на {email}")
+            msg = MIMEMultipart()
+            msg['From'] = AuthService.EMAIL_CONFIG['sender']
+            msg['To'] = email
+            msg['Subject'] = f"Заказ #{order_id} готов к выдаче"
+
+            body = f"""
+            Здравствуйте, {name}!
+
+            Ваш заказ #{order_id} — '{order_title}' готов к выдаче.
+
+            Пожалуйста, свяжитесь с нами или приезжайте в сервис для получения.
+
+            --
+            Сервис Ремонта Бытовой Техники
+            """
+
+            msg.attach(MIMEText(body, 'plain', 'utf-8'))
+
+            server = smtplib.SMTP(AuthService.EMAIL_CONFIG['host'], AuthService.EMAIL_CONFIG['port'])
+            server.starttls()
+            server.login(AuthService.EMAIL_CONFIG['username'], AuthService.EMAIL_CONFIG['password'])
+            server.sendmail(AuthService.EMAIL_CONFIG['sender'], email, msg.as_string())
+            server.quit()
+
+            print(f"[EMAIL SENT] Уведомление о готовности заказа {order_id} отправлено на {email}")
+            return True
+
+        except Exception as e:
+            print(f"[EMAIL ERROR] Не удалось отправить уведомление на {email}: {e}")
+            return True
+
+    @staticmethod
     async def verify_code(session_id: str, code: str) -> bool:
         async with new_async_session() as session:
             reg = await session.get(PendingRegistration, session_id)

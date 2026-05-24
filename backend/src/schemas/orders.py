@@ -2,9 +2,10 @@ from pydantic import BaseModel, Field
 from typing import Optional, Literal
 from datetime import date, datetime
 
+from src.models.orders import OrderStatus
+
 UserRole = Literal["client", "master", "manager", "admin"]
 PriorityOrder = Literal["normal", "urgent"]
-
 
 
 class SOrderCreate(BaseModel):
@@ -14,10 +15,9 @@ class SOrderCreate(BaseModel):
     master_id: Optional[int] = None
     device_id: Optional[int] = None
     difficult: Optional[str] = Field(default="unknown", max_length=20)
-    status: Optional[str] = Field(default="new", max_length=20)
-    priority: Optional[str] = Field(default="normal", max_length=20)
-    description: Optional[str] = None
+    status: OrderStatus = OrderStatus.NEW
     priority: PriorityOrder = "normal"
+    description: Optional[str] = None
 
     device_type: Optional[str] = None
     brand: Optional[str] = None
@@ -26,18 +26,19 @@ class SOrderCreate(BaseModel):
 
     model_config = {"from_attributes": True}
 
+
 class SOrderRead(BaseModel):
     id: int
     title: Optional[str] = None
     client_id: Optional[int]
+    client_email: Optional[str] = None
     manager_id: Optional[int]
     master_id: Optional[int]
     device_id: Optional[int]
     difficult: str
-    status: str
-    priority: str = "normal"
+    status: OrderStatus
+    priority: PriorityOrder = "normal"
     description: Optional[str]
-    priority: str
     created_at: Optional[datetime]
     completed_at: Optional[datetime]
     device_type: Optional[str] = None
@@ -47,6 +48,7 @@ class SOrderRead(BaseModel):
 
     model_config = {"from_attributes": True}
 
+
 class SOrderUpdate(BaseModel):
     title: Optional[str] = None
     client_id: Optional[int] = None
@@ -54,15 +56,20 @@ class SOrderUpdate(BaseModel):
     master_id: Optional[int] = None
     device_id: Optional[int] = None
     difficult: Optional[str] = None
-    status: Optional[str] = None
-    priority: Optional[str] = None
-    description: Optional[str] = None
+    status: Optional[OrderStatus] = None
     priority: Optional[PriorityOrder] = None
+    description: Optional[str] = None
     completed_at: Optional[datetime] = None
     device_type: Optional[str] = None
     brand: Optional[str] = None
     model: Optional[str] = None
     problem: Optional[str] = None
+
+    model_config = {"from_attributes": True}
+
+
+class SOrderStatusUpdate(BaseModel):
+    status: OrderStatus
 
     model_config = {"from_attributes": True}
 
