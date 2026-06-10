@@ -1,58 +1,79 @@
 from __future__ import annotations
 
-from sqlalchemy import String, DateTime, Integer, ForeignKey
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Literal
+
+from sqlalchemy import Date, DateTime, ForeignKey, Integer, String
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.database import Model
 
-def utcnow(): return datetime.now(timezone.utc)
 
-ReportType = Literal["unknown", "finance", "performance", "components_usage"]
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+ReportType = Literal["finance", "orders", "clients", "employees"]
+ReportFormat = Literal["pdf", "xlsx", "csv"]
+
 
 class ReportModel(Model):
     __tablename__ = "reports"
-    __table_args__ = {'extend_existing': True}
+    __table_args__ = {"extend_existing": True}
 
     id: Mapped[int] = mapped_column(
         Integer,
         primary_key=True,
-        autoincrement=True
+        autoincrement=True,
     )
 
-    manager_id: Mapped[int] = mapped_column(
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=utcnow,
+    )
+
+    created_by: Mapped[int | None] = mapped_column(
         Integer,
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
-        index=True
+        index=True,
     )
 
     report_type: Mapped[str] = mapped_column(
-        String(50),
-        nullable=False
-    )
-
-    created_at: Mapped[DateTime] = mapped_column(
-        DateTime(timezone=True),
+        String(32),
         nullable=False,
-        default=utcnow
+        index=True,
     )
 
-    period_start: Mapped[DateTime | None] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True
+    start_date: Mapped[date | None] = mapped_column(
+        Date,
+        nullable=True,
+        index=True,
     )
 
-    period_end: Mapped[DateTime | None] = mapped_column(
-        DateTime(timezone=True),
-        nullable=True
+    end_date: Mapped[date | None] = mapped_column(
+        Date,
+        nullable=True,
+        index=True,
     )
 
-    file_path: Mapped[str | None] = mapped_column(
+    file_format: Mapped[str] = mapped_column(
+        "format",
+        String(10),
+        nullable=False,
+        index=True,
+    )
+
+    file_path: Mapped[str] = mapped_column(
         String(1024),
-        nullable=True
+        nullable=False,
     )
 
-    manager = relationship("UserModel")
+    file_size: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+    )
+
+    creator = relationship("UserModel")

@@ -14,7 +14,7 @@ from fastapi.responses import HTMLResponse
 # from backend.src.api import orders
 # from backend.src.database import init_db
 
-from src.api import users, options, schedules, orders
+from src.api import users, options, schedules, orders, reports
 from src.api.users import router
 from src.api.auth import router as auth_router
 from src.database import init_db
@@ -48,6 +48,7 @@ app.include_router(options.router, prefix="/api")
 app.include_router(auth_router, prefix="/api")
 app.include_router(orders.router, prefix="/api")
 app.include_router(schedules.router, prefix="/api")
+app.include_router(reports.router, prefix="/api")
 
 # Thread(target=run_bot, daemon=True).start()
 

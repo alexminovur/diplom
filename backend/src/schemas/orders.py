@@ -38,6 +38,7 @@ class SOrderRead(BaseModel):
     difficult: str
     status: OrderStatus
     priority: PriorityOrder = "normal"
+    total_price: float = 0.0
     description: Optional[str]
     created_at: Optional[datetime]
     completed_at: Optional[datetime]

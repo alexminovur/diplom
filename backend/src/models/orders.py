@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from enum import Enum
-from sqlalchemy import String, Text, DateTime, ForeignKey, Integer
+from sqlalchemy import String, Text, DateTime, ForeignKey, Integer, Float
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from datetime import datetime, timezone
@@ -116,6 +116,12 @@ class OrderModel(Model):
         String(20),
         nullable=False,
         default="normal",
+    )
+
+    total_price: Mapped[float] = mapped_column(
+        Float,
+        nullable=False,
+        default=0.0,
     )
 
     description: Mapped[str | None] = mapped_column(
